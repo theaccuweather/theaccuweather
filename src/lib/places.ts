@@ -103,10 +103,17 @@ export const topCitiesInCountry = (cc: string, n: number): PlaceCity[] =>
   (index().byCountry.get(cc.toUpperCase()) ?? []).slice(0, n).map(toCity);
 
 // ---- sitemap: file 0 = home, countries and states; files 1..n = cities, 5,000 per file ----
+// Only the biggest cities are listed, so search bots aren't invited to crawl all 31,799 pages
+// (that traffic is what used up the free Vercel ISR-write and Fast-Origin-Transfer allowances).
+// Smaller cities stay fully reachable via country/state links; Google can still find and index
+// them by following those links, just not from the sitemap.
+export const SITEMAP_MAX_CITIES = 1500;
 export const SITEMAP_PER_FILE = 5000;
-export const sitemapFileCount = () => 1 + Math.ceil(index().rows.length / SITEMAP_PER_FILE);
+// Row = [id, name, cc, stateCode, lat, lon, population] — sort by population (index 6), largest first.
+const sitemapRows = () => [...index().rows].sort((a, b) => b[6] - a[6]).slice(0, SITEMAP_MAX_CITIES);
+export const sitemapFileCount = () => 1 + Math.ceil(sitemapRows().length / SITEMAP_PER_FILE);
 export const sitemapCities = (file: number): PlaceCity[] =>
-  index().rows.slice((file - 1) * SITEMAP_PER_FILE, file * SITEMAP_PER_FILE).map(toCity);
+  sitemapRows().slice((file - 1) * SITEMAP_PER_FILE, file * SITEMAP_PER_FILE).map(toCity);
 
 // ---- cities the collector saves every 3 hours: the 200 largest, plus the home page's popular cities ----
 export const COLLECT_TOP = 200;
