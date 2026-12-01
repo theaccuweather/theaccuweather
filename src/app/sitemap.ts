@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { SITE } from '@/lib/site';
 import { cityHref } from '@/lib/api/geocoding';
+import { listPosts } from '@/lib/blog';
 import { countryHref, listAllStates, listCountries, sitemapCities, sitemapFileCount, stateHref } from '@/lib/places';
 
 // Split into files: /sitemap/0.xml (home, countries, states) and /sitemap/1.xml … (5,000 cities each).
@@ -20,6 +21,9 @@ export default async function sitemap({ id }: { id: number }): Promise<MetadataR
       { url: `${SITE.url}/map`, changeFrequency: 'hourly', priority: 0.6 },
       { url: `${SITE.url}/country`, changeFrequency: 'monthly', priority: 0.6 },
       { url: `${SITE.url}/about`, changeFrequency: 'monthly', priority: 0.3 },
+      { url: `${SITE.url}/climate-change`, changeFrequency: 'yearly', priority: 0.4 },
+      { url: `${SITE.url}/blog`, changeFrequency: 'weekly', priority: 0.5 },
+      ...listPosts().map((p) => ({ url: `${SITE.url}/blog/${p.slug}`, changeFrequency: 'monthly' as const, priority: 0.4 })),
       { url: `${SITE.url}/privacy`, changeFrequency: 'yearly', priority: 0.2 },
       ...listCountries().map((c) => ({ url: `${SITE.url}${countryHref(c.code)}`, priority: 0.6 })),
       ...listAllStates().map((s) => ({ url: `${SITE.url}${stateHref(s)}`, priority: 0.5 })),
